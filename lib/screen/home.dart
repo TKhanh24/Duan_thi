@@ -4,7 +4,11 @@ import 'package:duan_thi/model/profile.dart';
 import 'package:duan_thi/screen/profile.dart';
 import 'package:duan_thi/screen/login.dart';
 import 'package:duan_thi/screen/product.dart';
+import 'package:duan_thi/screen/cart.dart';
+import 'package:duan_thi/screen/favourite.dart';
 import 'package:duan_thi/api/login_api.dart';
+import 'package:duan_thi/model/cart_store.dart';
+import 'package:duan_thi/model/favourite_store.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -151,12 +155,27 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Điều hướng sang màn hình danh sách sản phẩm
   void _handleGoToProducts() {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ProductListScreen()),
-    );
+    ).then((_) => setState(() {}));
+  }
+
+  // ── MỚI: điều hướng sang giỏ hàng ──
+  void _handleGoToCart() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CartScreen()),
+    ).then((_) => setState(() {})); // refresh badge
+  }
+
+  // ── MỚI: điều hướng sang yêu thích ──
+  void _handleGoToFavorites() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const FavoriteScreen()),
+    ).then((_) => setState(() {})); // refresh badge
   }
 
   // ===================== BUILD =====================
@@ -181,8 +200,25 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: Colors.teal.shade100,
       centerTitle: true,
       actions: [
+        // ── MỚI: nút Yêu thích với badge ──
+        _BadgeIcon(
+          icon: Icons.favorite_border,
+          count: FavoriteStore.favorites.length,
+          color: Colors.pinkAccent,
+          onTap: _handleGoToFavorites,
+        ),
+
+        // ── MỚI: nút Giỏ hàng với badge ──
+        _BadgeIcon(
+          icon: Icons.shopping_cart_outlined,
+          count: CartStore.items.length,
+          color: Colors.orange,
+          onTap: _handleGoToCart,
+        ),
+
+        // Avatar / Profile
         Padding(
-          padding: const EdgeInsets.only(right: 16.0),
+          padding: const EdgeInsets.only(right: 12.0),
           child: InkWell(
             onTap: _handleGoToProfile,
             customBorder: const CircleBorder(),
@@ -261,11 +297,10 @@ class _HomePageState extends State<HomePage> {
             onTap: () => Navigator.pop(context),
           ),
 
-          // Hồ sơ cá nhân
+          // Thông tin tác giả
           ExpansionTile(
             leading: const Icon(Icons.info_outline, color: Colors.teal),
             title: const Text('Thông tin tác giả'),
-            // Các thông tin hiện ra khi nhấn vào để mở rộng
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -280,42 +315,52 @@ class _HomePageState extends State<HomePage> {
                     authorInfoItem("Mã sinh viên", "22T1020640"),
                     authorInfoItem("Lớp", "Công nghệ thông tin H"),
                     const SizedBox(height: 8),
-                    // Nút để vẫn có thể đi tới trang Profile chi tiết như cũ nếu muốn
-                    // TextButton.icon(
-                    //   onPressed: () {
-                    //     Navigator.pop(context); // Đóng Drawer
-                    //     _handleGoToProfile(); // Gọi hàm lấy Profile từ API
-                    //   },
-                    //   icon: const Icon(Icons.person, size: 18),
-                    //   label: const Text("Xem hồ sơ đầy đủ"),
-                    // ),
                   ],
                 ),
               ),
             ],
           ),
 
-          // ---- MỤC MỚI: Sản phẩm ----
+          // Sản phẩm
           ListTile(
             leading: const Icon(Icons.store_outlined, color: Colors.teal),
             title: const Text('Sản phẩm'),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.teal,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Text(
-                '',
-                style: TextStyle(color: Colors.white, fontSize: 10),
-              ),
-            ),
             onTap: () {
-              Navigator.pop(context); // Đóng Drawer
-              _handleGoToProducts(); // Mở ProductListScreen
+              Navigator.pop(context);
+              _handleGoToProducts();
             },
           ),
 
+          // ── MỚI: Yêu thích ──
+          // ListTile(
+          //   // leading: const Icon(
+          //   //   Icons.favorite_border,
+          //   //   color: Colors.pinkAccent,
+          //   // ),
+          //   // title: const Text('Yêu thích'),
+          //   // trailing: _buildDrawerBadge(
+          //   //   FavoriteStore.favorites.length,
+          //   //   Colors.pinkAccent,
+          //   // ),
+          //   onTap: () {
+          //     Navigator.pop(context);
+          //     _handleGoToFavorites();
+          //   },
+          // ),
+
+          // ── MỚI: Giỏ hàng ──
+          // ListTile(
+          //   leading: const Icon(
+          //     Icons.shopping_cart_outlined,
+          //     color: Colors.orange,
+          //   ),
+          //   title: const Text('Giỏ hàng'),
+          //   trailing: _buildDrawerBadge(CartStore.items.length, Colors.orange),
+          //   onTap: () {
+          //     Navigator.pop(context);
+          //     _handleGoToCart();
+          //   },
+          // ),
           const Divider(),
 
           // Đăng xuất
@@ -332,6 +377,26 @@ class _HomePageState extends State<HomePage> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  // Badge nhỏ trong Drawer
+  Widget? _buildDrawerBadge(int count, Color color) {
+    if (count == 0) return null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -364,14 +429,9 @@ class _HomePageState extends State<HomePage> {
               color: Colors.teal,
             ),
           ),
-          const SizedBox(height: 8),
-          // const Text(
-          //   'Nhấn vào Avatar để xem thông tin cá nhân',
-          //   style: TextStyle(color: Colors.grey),
-          // ),
           const SizedBox(height: 32),
 
-          // Shortcut button vào Products
+          // Shortcut: Sản phẩm
           OutlinedButton.icon(
             onPressed: _handleGoToProducts,
             icon: const Icon(Icons.store_outlined, color: Colors.teal),
@@ -386,6 +446,58 @@ class _HomePageState extends State<HomePage> {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // ── MỚI: Shortcut Giỏ hàng & Yêu thích ──
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: _handleGoToFavorites,
+                icon: const Icon(
+                  Icons.favorite_border,
+                  color: Colors.pinkAccent,
+                ),
+                label: Text(
+                  'Yêu thích (${FavoriteStore.favorites.length})',
+                  style: const TextStyle(color: Colors.pinkAccent),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Colors.pinkAccent),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: _handleGoToCart,
+                icon: const Icon(
+                  Icons.shopping_cart_outlined,
+                  color: Colors.orange,
+                ),
+                label: Text(
+                  'Giỏ hàng (${CartStore.items.length})',
+                  style: const TextStyle(color: Colors.orange),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Colors.orange),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 12),
@@ -412,7 +524,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // Hàm này dùng để tạo ra từng dòng thông tin (Họ tên, Mã SV...)
   Widget authorInfoItem(String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -423,13 +534,70 @@ class _HomePageState extends State<HomePage> {
             "$label: ",
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: Colors.teal, // Đổi màu cho đồng bộ với app của bạn
+              color: Colors.teal,
             ),
           ),
           Expanded(
             child: Text(value, style: const TextStyle(color: Colors.black87)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── MỚI: Widget badge dùng lại cho AppBar ──
+class _BadgeIcon extends StatelessWidget {
+  final IconData icon;
+  final int count;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _BadgeIcon({
+    required this.icon,
+    required this.count,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(icon, color: Colors.teal.shade700),
+            if (count > 0)
+              Positioned(
+                right: 0,
+                top: 8,
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                  constraints: const BoxConstraints(
+                    minWidth: 16,
+                    minHeight: 16,
+                  ),
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

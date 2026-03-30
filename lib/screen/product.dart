@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:duan_thi/api/product.dart';
+import 'package:duan_thi/screen/product_detail.dart'; // << thêm dòng này
 
 class ProductListScreen extends StatefulWidget {
   const ProductListScreen({super.key});
@@ -23,8 +24,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
   int _skip = 0;
   static const int _limit = 20;
 
-  // ===================== INIT =====================
-
   @override
   void initState() {
     super.initState();
@@ -39,9 +38,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
     super.dispose();
   }
 
-  // ===================== LOGIC =====================
-
-  /// Cuộn đến cuối → load thêm (chỉ khi không đang tìm kiếm)
   void _onScroll() {
     if (_searchQuery.isNotEmpty) return;
     if (_scrollController.position.pixels >=
@@ -52,7 +48,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
     }
   }
 
-  /// Tải lần đầu
   Future<void> _loadProducts() async {
     setState(() {
       _isLoading = true;
@@ -60,7 +55,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
       _skip = 0;
       _hasMore = true;
     });
-
     try {
       final data = await _service.getProducts(limit: _limit, skip: 0);
       if (!mounted) return;
@@ -79,7 +73,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
     }
   }
 
-  /// Tải thêm (pagination)
   Future<void> _loadMore() async {
     setState(() => _isLoadingMore = true);
     try {
@@ -97,14 +90,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
     }
   }
 
-  /// Tìm kiếm sản phẩm
   Future<void> _search(String query) async {
     setState(() {
       _searchQuery = query;
       _isLoading = true;
       _error = '';
     });
-
     try {
       final data = query.isEmpty
           ? await _service.getProducts(limit: _limit, skip: 0)
@@ -133,11 +124,12 @@ class _ProductListScreenState extends State<ProductListScreen> {
   void _openDetail(Map<String, dynamic> product) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ProductDetailScreen(product: product)),
-    );
+      MaterialPageRoute(
+        builder: (_) =>
+            ProductDetailScreen(product: product), // ✅ từ product_detail.dart
+      ),
+    ).then((_) => setState(() {})); // refresh badge khi quay về
   }
-
-  // ===================== BUILD =====================
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +177,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator(color: Colors.teal));
     }
-
     if (_error.isNotEmpty) {
       return Center(
         child: Column(
@@ -205,7 +196,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
         ),
       );
     }
-
     if (_products.isEmpty) {
       return Center(
         child: Column(
@@ -227,7 +217,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
         ),
       );
     }
-
     return RefreshIndicator(
       color: Colors.teal,
       onRefresh: _loadProducts,
@@ -272,7 +261,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              // Thumbnail
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: thumbnail != null
@@ -286,8 +274,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
                     : _placeholderImage(),
               ),
               const SizedBox(width: 12),
-
-              // Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -367,7 +353,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
                   ],
                 ),
               ),
-
               const Icon(Icons.chevron_right, color: Colors.grey),
             ],
           ),
@@ -382,217 +367,6 @@ class _ProductListScreenState extends State<ProductListScreen> {
       height: 80,
       color: Colors.grey.shade200,
       child: const Icon(Icons.image_not_supported, color: Colors.grey),
-    );
-  }
-}
-
-// ===================== PRODUCT DETAIL SCREEN =====================
-
-class ProductDetailScreen extends StatelessWidget {
-  final Map<String, dynamic> product;
-
-  const ProductDetailScreen({super.key, required this.product});
-
-  @override
-  Widget build(BuildContext context) {
-    final title = product['title'] ?? '';
-    final description = product['description'] ?? '';
-    final price = product['price']?.toString() ?? '0';
-    final brand = product['brand'] ?? 'No brand';
-    final category = product['category'] ?? '';
-    final rating = (product['rating'] as num?)?.toDouble() ?? 0.0;
-    final stock = product['stock'] ?? 0;
-    final discountPercentage =
-        (product['discountPercentage'] as num?)?.toDouble() ?? 0.0;
-    final images = List<String>.from(product['images'] ?? []);
-    final thumbnail = product['thumbnail'] as String?;
-
-    final allImages = [
-      if (thumbnail != null && !images.contains(thumbnail)) thumbnail,
-      ...images,
-    ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, overflow: TextOverflow.ellipsis),
-        backgroundColor: Colors.teal.shade100,
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Image gallery
-            if (allImages.isNotEmpty)
-              SizedBox(
-                height: 220,
-                child: PageView.builder(
-                  itemCount: allImages.length,
-                  itemBuilder: (_, i) => Image.network(
-                    allImages[i],
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Center(
-                      child: Icon(Icons.image_not_supported, size: 60),
-                    ),
-                  ),
-                ),
-              ),
-
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Category chip
-                  Chip(
-                    label: Text(category, style: const TextStyle(fontSize: 12)),
-                    backgroundColor: Colors.teal.shade50,
-                    side: BorderSide.none,
-                    padding: EdgeInsets.zero,
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  // Title
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  // Brand
-                  Text(
-                    'Thương hiệu: $brand',
-                    style: const TextStyle(color: Colors.grey, fontSize: 13),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Price + Discount
-                  Row(
-                    children: [
-                      Text(
-                        '\$$price',
-                        style: const TextStyle(
-                          color: Colors.teal,
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (discountPercentage > 0) ...[
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.red,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'Giảm ${discountPercentage.toStringAsFixed(0)}%',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Rating + Stock
-                  Row(
-                    children: [
-                      ...List.generate(5, (i) {
-                        return Icon(
-                          i < rating.floor()
-                              ? Icons.star
-                              : i < rating
-                              ? Icons.star_half
-                              : Icons.star_border,
-                          color: Colors.amber,
-                          size: 20,
-                        );
-                      }),
-                      const SizedBox(width: 6),
-                      Text(
-                        rating.toStringAsFixed(1),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(width: 16),
-                      Icon(
-                        Icons.inventory_2_outlined,
-                        size: 18,
-                        color: stock < 10 ? Colors.red : Colors.teal,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Còn lại: $stock',
-                        style: TextStyle(
-                          color: stock < 10 ? Colors.red : Colors.grey,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const Divider(height: 28),
-
-                  // Description
-                  const Text(
-                    'Mô tả sản phẩm',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    description,
-                    style: const TextStyle(color: Colors.grey, height: 1.5),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // Add to cart button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Đã thêm "$title" vào giỏ hàng'),
-                            backgroundColor: Colors.teal,
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.shopping_cart_outlined),
-                      label: const Text('Thêm vào giỏ hàng'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
